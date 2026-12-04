@@ -4,8 +4,11 @@ import com.auth0.jwt.exceptions.SignatureGenerationException;
 import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.auth0.jwt.interfaces.ECDSAKeyProvider;
+import com.auth0.jwt.interfaces.MLDSAKeyProvider;
 import com.auth0.jwt.interfaces.RSAKeyProvider;
 
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.interfaces.*;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
@@ -434,6 +437,91 @@ public abstract class Algorithm {
         ECPublicKey publicKey = key instanceof ECPublicKey ? (ECPublicKey) key : null;
         ECPrivateKey privateKey = key instanceof ECPrivateKey ? (ECPrivateKey) key : null;
         return ECDSA512(publicKey, privateKey);
+    }
+
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-44 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-44" (RFC 9964).
+     * <p>
+     * The JVM must have a security provider that implements ML-DSA: Java 24 and later include one,
+     * earlier versions need a provider such as BouncyCastle to be registered.
+     *
+     * @param keyProvider the provider of the Public Key and Private Key for the verify and signing instance.
+     * @return a valid ML-DSA-44 Algorithm.
+     * @throws IllegalArgumentException if the Key Provider is null.
+     */
+    public static Algorithm MLDSA44(MLDSAKeyProvider keyProvider) throws IllegalArgumentException {
+        return new MLDSAAlgorithm("ML-DSA-44", "2.16.840.1.101.3.4.3.17", 2420, keyProvider);
+    }
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-44 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-44" (RFC 9964).
+     *
+     * @param publicKey  the key to use in the verify instance.
+     * @param privateKey the key to use in the signing instance.
+     * @return a valid ML-DSA-44 Algorithm.
+     * @throws IllegalArgumentException if both provided Keys are null.
+     */
+    public static Algorithm MLDSA44(PublicKey publicKey, PrivateKey privateKey) throws IllegalArgumentException {
+        return MLDSA44(MLDSAAlgorithm.providerForKeys(publicKey, privateKey));
+    }
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-65 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-65" (RFC 9964).
+     * <p>
+     * The JVM must have a security provider that implements ML-DSA: Java 24 and later include one,
+     * earlier versions need a provider such as BouncyCastle to be registered.
+     *
+     * @param keyProvider the provider of the Public Key and Private Key for the verify and signing instance.
+     * @return a valid ML-DSA-65 Algorithm.
+     * @throws IllegalArgumentException if the Key Provider is null.
+     */
+    public static Algorithm MLDSA65(MLDSAKeyProvider keyProvider) throws IllegalArgumentException {
+        return new MLDSAAlgorithm("ML-DSA-65", "2.16.840.1.101.3.4.3.18", 3309, keyProvider);
+    }
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-65 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-65" (RFC 9964).
+     *
+     * @param publicKey  the key to use in the verify instance.
+     * @param privateKey the key to use in the signing instance.
+     * @return a valid ML-DSA-65 Algorithm.
+     * @throws IllegalArgumentException if both provided Keys are null.
+     */
+    public static Algorithm MLDSA65(PublicKey publicKey, PrivateKey privateKey) throws IllegalArgumentException {
+        return MLDSA65(MLDSAAlgorithm.providerForKeys(publicKey, privateKey));
+    }
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-87 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-87" (RFC 9964).
+     * <p>
+     * The JVM must have a security provider that implements ML-DSA: Java 24 and later include one,
+     * earlier versions need a provider such as BouncyCastle to be registered.
+     *
+     * @param keyProvider the provider of the Public Key and Private Key for the verify and signing instance.
+     * @return a valid ML-DSA-87 Algorithm.
+     * @throws IllegalArgumentException if the Key Provider is null.
+     */
+    public static Algorithm MLDSA87(MLDSAKeyProvider keyProvider) throws IllegalArgumentException {
+        return new MLDSAAlgorithm("ML-DSA-87", "2.16.840.1.101.3.4.3.19", 4627, keyProvider);
+    }
+
+    /**
+     * Creates a new Algorithm instance using ML-DSA-87 (FIPS 204), a post-quantum signature algorithm.
+     * Tokens specify this as "ML-DSA-87" (RFC 9964).
+     *
+     * @param publicKey  the key to use in the verify instance.
+     * @param privateKey the key to use in the signing instance.
+     * @return a valid ML-DSA-87 Algorithm.
+     * @throws IllegalArgumentException if both provided Keys are null.
+     */
+    public static Algorithm MLDSA87(PublicKey publicKey, PrivateKey privateKey) throws IllegalArgumentException {
+        return MLDSA87(MLDSAAlgorithm.providerForKeys(publicKey, privateKey));
     }
 
 
