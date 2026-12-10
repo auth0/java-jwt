@@ -10,10 +10,6 @@ permissions:
   contents: write
   id-token: write # This is required for requesting the JWT
 
-### TODO: Replace instances of './.github/workflows/' w/ `auth0/dx-sdk-actions/workflows/` and append `@latest` after the common `dx-sdk-actions` repo is made public.
-### TODO: Also remove `get-prerelease`, `get-release-notes`, `get-version`, `maven-publish`, `release-create`, and `tag-exists` actions from this repo's .github/actions folder once the repo is public.
-### TODO: Also remove `java-release` workflow from this repo's .github/workflows folder once the repo is public.
-
 jobs:
   rl-scanner:
     uses: ./.github/workflows/rl-secure.yml
