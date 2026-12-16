@@ -25,6 +25,17 @@ String customStringClaim = jwt.getClaim("custom-string-claim").asString();
 
 When retrieving custom claims, a [Claim](https://javadoc.io/doc/com.auth0/java-jwt/latest/com/auth0/jwt/interfaces/Claim.html) is returned, which can then be used to obtain the value depending on the value's underlying type.
 
+### Deserializing a claim with your own JSON library
+
+If `claim.as(...)` can't map a claim to your type, for example because your types need Kotlin data class support, `java.util.Optional` fields or other parser modules, get the claim as JSON and deserialize it yourself:
+
+```java
+String json = jwt.getClaim("data").asJson(); // e.g. {"tenantId":"t1","createdAt":123}
+MyData data = myObjectMapper.readValue(json, MyData.class);
+```
+
+`asJson()` returns objects and arrays as JSON, strings quoted (`"value"`), numbers and booleans as literals, `"null"` for a JSON `null` value, and `null` if the claim is missing. The claim is only verified if `jwt` came from `JWTVerifier.verify(...)`; `JWT.decode(...)` does not check the signature.
+
 ## DateTime Claim Validation
 
 A JWT token may include DateNumber fields that can be used to validate that:

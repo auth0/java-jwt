@@ -136,6 +136,8 @@ dependencies {
     testImplementation 'net.jodah:concurrentunit:0.4.6'
     testImplementation 'org.hamcrest:hamcrest:2.2'
     testImplementation 'org.mockito:mockito-core:4.11.0'
+    testImplementation 'com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.22.4'
+    testImplementation 'com.fasterxml.jackson.module:jackson-module-afterburner:2.22.4'
 
     jmhImplementation sourceSets.main.output
     jmhImplementation 'org.openjdk.jmh:jmh-core:1.37'

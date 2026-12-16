@@ -9,6 +9,7 @@ import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.Assert.assertThrows;
 
 public class ClaimTest {
 
@@ -25,8 +26,16 @@ public class ClaimTest {
         assertThat(claim.asInstant(), is(nullValue()));
     }
 
+    @Test
+    public void shouldThrowUnsupportedOperationForAsJsonUsingDefault() {
+        Claim claim = new ClaimImplForTest(null);
+        UnsupportedOperationException e = assertThrows(
+                UnsupportedOperationException.class, claim::asJson);
+        assertThat(e.getMessage(), containsString("asJson"));
+    }
+
     /**
-     * Implementation that does not override {@code asInstant()}
+     * Implementation that does not override {@code asInstant()} or {@code asJson()}
      */
     static class ClaimImplForTest implements Claim {
         private final Date date;

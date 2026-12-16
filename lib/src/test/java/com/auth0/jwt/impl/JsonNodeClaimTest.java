@@ -555,4 +555,57 @@ public class JsonNodeClaimTest {
         assertThat(missingClaim.toString(), is("Missing claim"));
 
     }
+
+    @Test
+    public void shouldGetObjectAsJson() throws Exception {
+        JsonNode value = mapper.valueToTree(new UserPojo("john", 123));
+        Claim claim = claimFromNode(value);
+
+        String json = claim.asJson();
+
+        assertThat(json, is("{\"name\":\"john\",\"id\":123}"));
+        assertThat(new ObjectMapper().readValue(json, UserPojo.class), is(new UserPojo("john", 123)));
+    }
+
+    @Test
+    public void shouldGetArrayAsJson() {
+        JsonNode value = mapper.valueToTree(new String[]{"a", "b"});
+        Claim claim = claimFromNode(value);
+
+        assertThat(claim.asJson(), is("[\"a\",\"b\"]"));
+    }
+
+    @Test
+    public void shouldGetScalarValuesAsJson() {
+        assertThat(claimFromNode(mapper.valueToTree("value")).asJson(), is("\"value\""));
+        assertThat(claimFromNode(mapper.valueToTree(123)).asJson(), is("123"));
+        assertThat(claimFromNode(mapper.valueToTree(1.5)).asJson(), is("1.5"));
+        assertThat(claimFromNode(mapper.valueToTree(true)).asJson(), is("true"));
+    }
+
+    @Test
+    public void shouldEscapeStringsInJson() throws Exception {
+        String raw = "quote\" backslash\\ newline\n unicode\u00e9\u4e2d";
+        Claim claim = claimFromNode(mapper.valueToTree(raw));
+
+        String json = claim.asJson();
+
+        assertThat(new ObjectMapper().readValue(json, String.class), is(raw));
+    }
+
+    @Test
+    public void shouldGetJsonNullForNullClaim() {
+        Claim claim = claimFromNode(NullNode.getInstance());
+
+        assertThat(claim.asJson(), is("null"));
+    }
+
+    @Test
+    public void shouldGetNullJsonForMissingClaim() {
+        Claim missingClaim = claimFromNode(MissingNode.getInstance());
+        Claim absentClaim = claimFromNode(null);
+
+        assertThat(missingClaim.asJson(), is(nullValue()));
+        assertThat(absentClaim.asJson(), is(nullValue()));
+    }
 }
