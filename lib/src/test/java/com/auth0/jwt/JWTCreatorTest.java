@@ -1,6 +1,7 @@
 package com.auth0.jwt;
 
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTDecodeException;
 import com.auth0.jwt.interfaces.ECDSAKeyProvider;
 import com.auth0.jwt.interfaces.RSAKeyProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -847,6 +848,172 @@ public class JWTCreatorTest {
         JWTCreator.init()
                 .withPayload(payload)
                 .sign(Algorithm.HMAC256("secret"));
+    }
+
+    @Test
+    public void withPayloadShouldRejectStringExpiresAt() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The claim 'exp' must be a NumericDate");
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(RegisteredClaims.EXPIRES_AT, "tomorrow");
+        JWTCreator.init()
+                .withPayload(payload)
+                .sign(Algorithm.HMAC256("secret"));
+    }
+
+    @Test
+    public void withPayloadShouldRejectNumericStringExpiresAt() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The claim 'exp' must be a NumericDate");
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(RegisteredClaims.EXPIRES_AT, "1700000000");
+        JWTCreator.init()
+                .withPayload(payload)
+                .sign(Algorithm.HMAC256("secret"));
+    }
+
+    @Test
+    public void withPayloadShouldRejectStringExpiresAtFromJson() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The claim 'exp' must be a NumericDate");
+
+        JWTCreator.init()
+                .withPayload("{\"exp\": \"1700000000\"}")
+                .sign(Algorithm.HMAC256("secret"));
+    }
+
+    @Test
+    public void withPayloadShouldRejectStringNotBeforeAndIssuedAt() {
+        assertWithPayloadRejects(RegisteredClaims.NOT_BEFORE, "now");
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, "now");
+    }
+
+    @Test
+    public void withPayloadShouldRejectNonNumericDateClaimsOfOtherTypes() {
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, true);
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, Arrays.asList(1700000000));
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, Collections.singletonMap("seconds", 1700000000));
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, new String[]{"1700000000"});
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, new Long[]{1700000000L});
+    }
+
+    @Test
+    public void withPayloadShouldRejectOutOfRangeNumericDateClaims() {
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, Long.MAX_VALUE);
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, Long.MIN_VALUE);
+        assertWithPayloadRejects(RegisteredClaims.EXPIRES_AT, Instant.MAX.getEpochSecond() + 1);
+        assertWithPayloadRejects(RegisteredClaims.NOT_BEFORE, Instant.MIN.getEpochSecond() - 1);
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, 1.733162101e26);
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, -1e300);
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, Double.NaN);
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, Double.POSITIVE_INFINITY);
+        assertWithPayloadRejects(RegisteredClaims.ISSUED_AT, Double.NEGATIVE_INFINITY);
+    }
+
+    @Test
+    public void withPayloadShouldAcceptNumericDateClaims() {
+        Date date = new Date(123000);
+        Instant instant = date.toInstant();
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put(RegisteredClaims.EXPIRES_AT, 1700000000);
+        payload.put(RegisteredClaims.NOT_BEFORE, 4200000000L);
+        payload.put(RegisteredClaims.ISSUED_AT, 1.7e9);
+
+        String jwt = JWTCreator.init()
+                .withPayload(payload)
+                .withClaim(RegisteredClaims.EXPIRES_AT, date)
+                .sign(Algorithm.HMAC256("secret"));
+        assertThat(JWT.decode(jwt).getExpiresAtAsInstant(), is(date.toInstant()));
+
+        jwt = JWTCreator.init()
+                .withPayload(payload)
+                .withClaim(RegisteredClaims.EXPIRES_AT, instant)
+                .sign(Algorithm.HMAC256("secret"));
+        assertThat(JWT.decode(jwt).getExpiresAtAsInstant(), is(instant));
+        assertThat(JWT.decode(jwt).getNotBeforeAsInstant(), is(Instant.ofEpochSecond(4200000000L)));
+        assertThat(JWT.decode(jwt).getIssuedAtAsInstant(), is(Instant.ofEpochSecond(1700000000L)));
+
+        // a null value is written as a JSON null, which the decoder treats as an absent claim
+        payload.put(RegisteredClaims.EXPIRES_AT, null);
+        jwt = JWTCreator.init()
+                .withPayload(payload)
+                .sign(Algorithm.HMAC256("secret"));
+        assertThat(JWT.decode(jwt).getExpiresAtAsInstant(), is(nullValue()));
+    }
+
+    @Test
+    public void withPayloadShouldOnlyAcceptNumericDateValuesTheDecoderCanRead() {
+        List<Object> values = Arrays.asList(
+                null, "1700000000", true, 1700000000, 4200000000L, 1.7e9, 1.5, 0, -1,
+                new Date(123000), Instant.ofEpochSecond(123), Instant.MAX, Instant.MIN,
+                Long.MAX_VALUE, Long.MIN_VALUE,
+                Instant.MAX.getEpochSecond(), Instant.MAX.getEpochSecond() + 1,
+                Instant.MIN.getEpochSecond(), Instant.MIN.getEpochSecond() - 1,
+                1.733162101e26, 1e300, -1e300, Math.pow(2, 63), -Math.pow(2, 63),
+                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+                Arrays.asList(1700000000), Collections.singletonMap("seconds", 1700000000),
+                new String[]{"1700000000"});
+
+        for (String claimName : Arrays.asList(RegisteredClaims.EXPIRES_AT, RegisteredClaims.NOT_BEFORE,
+                RegisteredClaims.ISSUED_AT)) {
+            for (Object value : values) {
+                Map<String, Object> payload = new HashMap<>();
+                payload.put(claimName, value);
+
+                String jwt;
+                try {
+                    jwt = JWTCreator.init()
+                            .withPayload(payload)
+                            .sign(Algorithm.HMAC256("secret"));
+                } catch (IllegalArgumentException rejected) {
+                    continue;
+                }
+
+                try {
+                    JWT.decode(jwt);
+                } catch (JWTDecodeException e) {
+                    org.junit.Assert.fail("withPayload accepted " + claimName + " value " + value
+                            + " but the token it created cannot be decoded: " + e.getMessage());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void withPayloadShouldNotAddAnyClaimWhenNumericDateIsInvalid() {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("valid", "value");
+        payload.put(RegisteredClaims.EXPIRES_AT, "tomorrow");
+
+        JWTCreator.Builder builder = JWTCreator.init()
+                .withIssuer("auth0");
+        try {
+            builder.withPayload(payload);
+            org.junit.Assert.fail("Expected withPayload to reject a non-numeric exp claim");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+
+        String jwt = builder.sign(Algorithm.HMAC256("secret"));
+        String[] parts = jwt.split("\\.");
+        String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+        assertThat(payloadJson, is("{\"iss\":\"auth0\"}"));
+    }
+
+    private void assertWithPayloadRejects(String claimName, Object value) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(claimName, value);
+        try {
+            JWTCreator.init()
+                    .withPayload(payload)
+                    .sign(Algorithm.HMAC256("secret"));
+            org.junit.Assert.fail("Expected withPayload to reject " + claimName + " value: " + value);
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
     }
 
     @Test

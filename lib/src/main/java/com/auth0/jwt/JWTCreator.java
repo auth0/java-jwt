@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.*;
 import java.util.Map.Entry;
@@ -462,13 +463,22 @@ public final class JWTCreator {
          * </p>
          *
          * <p>
+         * The "exp", "nbf" and "iat" claims must be NumericDate values, as required by
+         * <a href="https://datatracker.ietf.org/doc/html/rfc7519#section-4.1">RFC 7519</a>: an
+         * {@linkplain Integer}, {@linkplain Long} or {@linkplain Double} holding a number of seconds since the epoch,
+         * or a {@linkplain Date} or {@linkplain Instant}, which are written as such. Any other value, including a
+         * {@linkplain String}, would produce a token that cannot be decoded. A null value is allowed.
+         * </p>
+         *
+         * <p>
          * If any of the claims are invalid, none will be added.
          * </p>
          *
          * @param payloadClaims the values to use as Claims in the token's payload.
          * @return this same Builder instance.
          * @throws IllegalArgumentException if any of the claim keys or null,
-         *                                  or if the values are not of a supported type.
+         *                                  or if the values are not of a supported type,
+         *                                  or if the "exp", "nbf" or "iat" claim is not a NumericDate value.
          */
         public Builder withPayload(Map<String, ?> payloadClaims) throws IllegalArgumentException {
             if (payloadClaims == null) {
@@ -479,6 +489,8 @@ public final class JWTCreator {
                 throw new IllegalArgumentException("Claim values must only be of types Map, List, Boolean, Integer, "
                         + "Long, Double, String, Date, Instant, and Null");
             }
+
+            validateNumericDateClaims(payloadClaims);
 
             // add claims only after validating all claims so as not to corrupt the claims map of this builder
             for (Map.Entry<String, ?> entry : payloadClaims.entrySet()) {
@@ -493,6 +505,13 @@ public final class JWTCreator {
          * nothing is changed.
          *
          * <p>
+         * The "exp", "nbf" and "iat" claims must be NumericDate values, as required by
+         * <a href="https://datatracker.ietf.org/doc/html/rfc7519#section-4.1">RFC 7519</a>: a JSON number holding
+         * a number of seconds since the epoch. Any other value, including a JSON string, would produce a token
+         * that cannot be decoded. A null value is allowed.
+         * </p>
+         *
+         * <p>
          * If any of the claims are invalid, none will be added.
          * </p>
          *
@@ -500,6 +519,7 @@ public final class JWTCreator {
          * @return this same Builder instance.
          * @throws IllegalArgumentException if any of the claim keys or null,
          *                                  or if the values are not of a supported type,
+         *                                  or if the "exp", "nbf" or "iat" claim is not a NumericDate value,
          *                                  or if json value has invalid structure.
          */
         public Builder withPayload(String payloadClaimsJson) throws IllegalArgumentException {
@@ -513,6 +533,63 @@ public final class JWTCreator {
             } catch (JsonProcessingException e) {
                 throw new IllegalArgumentException("Invalid payload JSON", e);
             }
+        }
+
+        /**
+         * Validates the claims that RFC 7519 defines as NumericDate values. This is called once the values have
+         * been checked to be of a supported type, and keeps the builder from creating a token that
+         * {@linkplain com.auth0.jwt.JWT#decode(String)} would reject.
+         */
+        private static void validateNumericDateClaims(Map<String, ?> payload) {
+            for (Map.Entry<String, ?> entry : payload.entrySet()) {
+                String name = entry.getKey();
+                if (isNumericDateClaim(name)) {
+                    assertNumericDate(name, entry.getValue());
+                }
+            }
+        }
+
+        private static boolean isNumericDateClaim(String name) {
+            return RegisteredClaims.EXPIRES_AT.equals(name)
+                    || RegisteredClaims.NOT_BEFORE.equals(name)
+                    || RegisteredClaims.ISSUED_AT.equals(name);
+        }
+
+        /**
+         * Checks that the given value is written as a NumericDate that the payload deserializer can read back.
+         * A null value is accepted: it is written as a JSON null, which the decoder treats as an absent claim.
+         */
+        private static void assertNumericDate(String name, Object value) {
+            if (value == null || value instanceof Date || value instanceof Instant) {
+                return;
+            }
+
+            long epochSecond;
+            if (value instanceof Integer || value instanceof Long) {
+                epochSecond = ((Number) value).longValue();
+            } else if (value instanceof Double) {
+                double doubleValue = (Double) value;
+                // NaN and infinite values fail this comparison as well
+                if (!(doubleValue >= Long.MIN_VALUE && doubleValue <= Long.MAX_VALUE)) {
+                    throw numericDateOutOfRange(name, value);
+                }
+                epochSecond = (long) doubleValue;
+            } else {
+                throw new IllegalArgumentException(String.format(
+                        "The claim '%s' must be a NumericDate: a number of seconds since the epoch, a Date or an "
+                                + "Instant.", name));
+            }
+
+            try {
+                Instant.ofEpochSecond(epochSecond);
+            } catch (DateTimeException e) {
+                throw numericDateOutOfRange(name, value);
+            }
+        }
+
+        private static IllegalArgumentException numericDateOutOfRange(String name, Object value) {
+            return new IllegalArgumentException(String.format(
+                    "The claim '%s' value (%s) is out of the range representable as a NumericDate.", name, value));
         }
 
         private boolean validatePayload(Map<String, ?> payload) {
