@@ -42,8 +42,13 @@ This library is supported for Java LTS versions 8, 11, 17 and 21. For issues on 
 | ES256 | ECDSA256 | ECDSA with curve P-256 and SHA-256 |
 | ES384 | ECDSA384 | ECDSA with curve P-384 and SHA-384 |
 | ES512 | ECDSA512 | ECDSA with curve P-521 and SHA-512 |
+| ML-DSA-44 | MLDSA44 | ML-DSA-44 (FIPS 204, post-quantum) |
+| ML-DSA-65 | MLDSA65 | ML-DSA-65 (FIPS 204, post-quantum) |
+| ML-DSA-87 | MLDSA87 | ML-DSA-87 (FIPS 204, post-quantum) |
 
 > Note - Support for ECDSA with curve secp256k1 and SHA-256 (ES256K) has been dropped since it has been [disabled in Java 15](https://www.oracle.com/java/technologies/javase/15-relnote-issues.html#JDK-8237219)
+
+> Note - The ML-DSA algorithms (ML-DSA-44, ML-DSA-65, ML-DSA-87, as defined for JOSE in [RFC 9964](https://www.rfc-editor.org/info/rfc9964/)) rely on the JVM for ML-DSA support, which is available natively from Java 24 onwards ([JEP 497](https://openjdk.org/jeps/497)). On earlier versions, a security provider that implements `ML-DSA` (such as [BouncyCastle](https://www.bouncycastle.org/)) must be registered; no additional provider is bundled by this library.
 
 > Note - The RSASSA-PSS algorithms (PS256, PS384, PS512) rely on the JVM for RSASSA-PSS support, which is available natively from Java 11 onwards via the `SunRsaSign` provider ([JDK-8146293](https://bugs.openjdk.org/browse/JDK-8146293)). On Java 8, a security provider that implements `RSASSA-PSS` (such as [BouncyCastle](https://www.bouncycastle.org/)) must be registered on the classpath; no additional provider is bundled by this library.
 
