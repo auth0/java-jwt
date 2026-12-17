@@ -261,7 +261,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 256 bit long
      * @return a valid HMAC256 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC256(String secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS256", "HmacSHA256", secret);
@@ -273,7 +273,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 256 bit long
      * @return a valid HMAC256 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC256(byte[] secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS256", "HmacSHA256", secret);
@@ -285,7 +285,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 384 bit long
      * @return a valid HMAC384 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC384(String secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS384", "HmacSHA384", secret);
@@ -297,7 +297,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 384 bit long
      * @return a valid HMAC384 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC384(byte[] secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS384", "HmacSHA384", secret);
@@ -309,7 +309,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 512 bit long
      * @return a valid HMAC512 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC512(String secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS512", "HmacSHA512", secret);
@@ -321,7 +321,7 @@ public abstract class Algorithm {
      * @param secret the secret bytes to use in the verify or signing instance.
      *               Ensure the length of the secret is at least 512 bit long
      * @return a valid HMAC512 Algorithm.
-     * @throws IllegalArgumentException if the provided Secret is null.
+     * @throws IllegalArgumentException if the provided Secret is null or empty.
      */
     public static Algorithm HMAC512(byte[] secret) throws IllegalArgumentException {
         return new HMACAlgorithm("HS512", "HmacSHA512", secret);

@@ -27,6 +27,9 @@ class HMACAlgorithm extends Algorithm {
         if (secretBytes == null) {
             throw new IllegalArgumentException("The Secret cannot be null");
         }
+        if (secretBytes.length == 0) {
+            throw new IllegalArgumentException("The Secret cannot be empty");
+        }
         this.secret = Arrays.copyOf(secretBytes, secretBytes.length);
         this.crypto = crypto;
     }
