@@ -73,6 +73,51 @@ public class AlgorithmTest {
     }
 
     @Test
+    public void shouldThrowHMAC256InstanceWithEmptySecretBytes() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        byte[] secret = new byte[0];
+        Algorithm.HMAC256(secret);
+    }
+
+    @Test
+    public void shouldThrowHMAC384InstanceWithEmptySecretBytes() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        byte[] secret = new byte[0];
+        Algorithm.HMAC384(secret);
+    }
+
+    @Test
+    public void shouldThrowHMAC512InstanceWithEmptySecretBytes() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        byte[] secret = new byte[0];
+        Algorithm.HMAC512(secret);
+    }
+
+    @Test
+    public void shouldThrowHMAC256InstanceWithEmptySecret() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        Algorithm.HMAC256("");
+    }
+
+    @Test
+    public void shouldThrowHMAC384InstanceWithEmptySecret() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        Algorithm.HMAC384("");
+    }
+
+    @Test
+    public void shouldThrowHMAC512InstanceWithEmptySecret() {
+        exception.expect(IllegalArgumentException.class);
+        exception.expectMessage("The Secret cannot be empty");
+        Algorithm.HMAC512("");
+    }
+
+    @Test
     public void shouldThrowRSA256InstanceWithNullKey() {
         exception.expect(IllegalArgumentException.class);
         exception.expectMessage("Both provided Keys cannot be null.");
