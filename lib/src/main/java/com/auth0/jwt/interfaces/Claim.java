@@ -128,4 +128,37 @@ public interface Claim {
      * @throws JWTDecodeException if the value can't be converted to a class T.
      */
     <T> T as(Class<T> clazz) throws JWTDecodeException;
+
+    /**
+     * Get this Claim's value as a JSON string, so it can be deserialized with a JSON library of your choice.
+     * <p>
+     * Use this when {@link #as(Class)} is not enough, for example when your types need parser modules or
+     * settings this library doesn't use (Kotlin data classes, {@code java.util.Optional} fields, and so on):
+     * <pre>{@code
+     * String json = jwt.getClaim("data").asJson();
+     * MyData data = myObjectMapper.readValue(json, MyData.class);
+     * }</pre>
+     * <ul>
+     *     <li>Objects and arrays are returned as JSON objects and arrays, e.g. {@code {"name":"john","id":123}}.</li>
+     *     <li>Strings are returned quoted and escaped, e.g. {@code "value"}. Use {@link #asString()} for the
+     *     unquoted value.</li>
+     *     <li>Numbers and booleans are returned as JSON literals, e.g. {@code 123} or {@code true}.</li>
+     *     <li>A claim whose value is JSON {@code null} returns the string {@code "null"}.</li>
+     *     <li>A missing claim returns {@code null}.</li>
+     * </ul>
+     * The exact formatting (whitespace, key order, number representation) is not guaranteed to match the
+     * original token; only the JSON value is.
+     * <p>
+     * The value is only verified if the claim came from a {@link DecodedJWT} returned by
+     * {@link JWTVerifier#verify(String)}. {@code JWT.decode(String)} does not check the signature.
+     * <p>
+     * The default implementation throws {@link UnsupportedOperationException}. Implementations provided by this
+     * library override it.
+     *
+     * @return the value as a JSON string, or {@code null} if the claim is missing.
+     * @throws UnsupportedOperationException if the implementation doesn't support this method.
+     */
+    default String asJson() {
+        throw new UnsupportedOperationException(getClass().getName() + " does not implement asJson()");
+    }
 }

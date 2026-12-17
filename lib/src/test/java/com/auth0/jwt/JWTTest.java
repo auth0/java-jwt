@@ -2,6 +2,7 @@ package com.auth0.jwt;
 
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.hamcrest.collection.IsCollectionWithSize;
 import org.hamcrest.core.IsIterableContaining;
 import org.junit.Rule;
@@ -15,7 +16,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -519,5 +523,33 @@ public class JWTTest {
         JWTVerifier verified = JWT.require(Algorithm.ECDSA512((ECKey) PemUtils.readPublicKeyFromFile(PUBLIC_KEY_FILE_EC_512, "EC")))
                 .build();
         assertThat(verified, is(notNullValue()));
+    }
+
+    @Test
+    public void shouldGetCustomClaimAsJsonAfterVerify() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("name", "john");
+        data.put("id", 123);
+        Algorithm algorithm = Algorithm.HMAC256("secret");
+        String token = JWT.create().withClaim("data", data).sign(algorithm);
+
+        DecodedJWT jwt = JWT.require(algorithm).build().verify(token);
+        String json = jwt.getClaim("data").asJson();
+
+        assertThat(json, is("{\"name\":\"john\",\"id\":123}"));
+        UserPojo pojo = new ObjectMapper().readValue(json, UserPojo.class);
+        assertThat(pojo, is(new UserPojo("john", 123)));
+        assertThat(JWT.decode(token).getClaim("data").asJson(), is(json));
+        assertThat(jwt.getClaim("not-there").asJson(), is(nullValue()));
+    }
+
+    @Test
+    public void shouldGetHeaderClaimAsJson() {
+        Map<String, Object> headerData = new LinkedHashMap<>();
+        headerData.put("v", 2);
+        String token = JWT.create().withHeader(Collections.singletonMap("ext", headerData))
+                .sign(Algorithm.HMAC256("secret"));
+
+        assertThat(JWT.decode(token).getHeaderClaim("ext").asJson(), is("{\"v\":2}"));
     }
 }

@@ -142,6 +142,15 @@ class JsonNodeClaim implements Claim {
     }
 
     @Override
+    public String asJson() {
+        if (isMissing()) {
+            return null;
+        }
+        // Since Jackson 2.10, JsonNode.toString() is documented to produce valid JSON.
+        return data.toString();
+    }
+
+    @Override
     public boolean isNull() {
         return !isMissing() && data.isNull();
     }
