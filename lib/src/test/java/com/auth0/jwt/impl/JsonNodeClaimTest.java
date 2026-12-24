@@ -171,6 +171,20 @@ public class JsonNodeClaimTest {
         claim.asInstant();
     }
 
+    // Long.MAX_VALUE overflows the (seconds * 1000) millisecond multiplication in
+    // asDate(). Like asInstant(), it must reject the out-of-range value rather than
+    // silently returning a wrapped-around Date.
+    @Test
+    public void shouldThrowWhenAsDateEpochSecondOutOfRange() {
+        exception.expect(JWTDecodeException.class);
+        exception.expectMessage("is outside the valid Instant epoch-second range");
+
+        JsonNode value = mapper.valueToTree(Long.MAX_VALUE);
+        Claim claim = claimFromNode(value);
+
+        claim.asDate();
+    }
+
     @Test
     public void shouldGetStringValue() {
         JsonNode value = mapper.valueToTree("string");
