@@ -57,11 +57,16 @@ class JsonNodeClaim implements Claim {
 
     @Override
     public Date asDate() {
-        if (isMissing() || isNull() || !data.canConvertToLong()) {
+        Instant instant = asInstant();
+        if (instant == null) {
             return null;
         }
-        long seconds = data.asLong();
-        return new Date(seconds * 1000);
+        try {
+            return Date.from(instant);
+        } catch (ArithmeticException e) {
+            throw new JWTDecodeException(String.format(
+                    "The claim value (%s) is outside the valid Date range.", data.asLong()), e);
+        }
     }
 
     @Override
