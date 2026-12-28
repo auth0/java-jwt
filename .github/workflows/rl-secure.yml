@@ -54,7 +54,7 @@ jobs:
 
       - name: Get Artifact Version
         id: get_version
-        uses: auth0/sdk-actions/common/get-version@0a700ad53db5b362d58f547c7a73127e7ad85090 # v0.2.0
+        uses: auth0/sdk-actions/common/get-version@7fef9c2f186a9802e62777d217d797722f953c29 # v0.3.0
 
       - name: Create tgz build artifact
         run: |
