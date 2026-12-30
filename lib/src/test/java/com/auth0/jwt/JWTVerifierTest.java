@@ -1314,4 +1314,14 @@ public class JWTVerifierTest {
         });
         assertThat(e.getClaimName(), is("custom"));
     }
+
+    @Test
+    public void shouldThrowWhenExpectedArrayClaimIsNull() {
+        Algorithm algorithm = Algorithm.HMAC256("secret");
+        String token = JWTCreator.init().withNullClaim("custom").sign(algorithm);
+
+        IncorrectClaimException e = assertThrows(null, IncorrectClaimException.class, () ->
+                JWTVerifier.init(algorithm).withArrayClaim("custom", "a").build().verify(token));
+        assertThat(e.getClaimName(), is("custom"));
+    }
 }
