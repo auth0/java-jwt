@@ -317,6 +317,9 @@ public final class JWTVerifier implements com.auth0.jwt.interfaces.JWTVerifier {
         private boolean assertValidCollectionClaim(Claim claim, Object[] expectedClaimValue) {
             List<Object> claimArr;
             Object[] claimAsObject = claim.as(Object[].class);
+            if (claimAsObject == null) {
+                return false;
+            }
 
             // Jackson uses 'natural' mapping which uses Integer if value fits in 32 bits.
             if (expectedClaimValue instanceof Long[]) {
